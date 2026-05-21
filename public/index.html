@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>ASTA FPS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ LOBBY ════ -->
+<div id="lobby">
+  <div id="lobby-bg"></div>
+  <div id="lobby-content">
+    <div id="lobby-title">
+      <div class="title-line1">ASTA</div>
+      <div class="title-line2">HUNTER BOT</div>
+      <div class="title-sub">MULTIPLAYER FPS</div>
+    </div>
+
+    <!-- Network Panel -->
+    <div id="net-panel">
+      <div class="net-row"><span class="net-label">SERVER</span><span id="net-server">connecting…</span></div>
+      <div class="net-row"><span class="net-label">STATUS</span><span id="net-status">⏳ Connecting</span></div>
+      <div class="net-row"><span class="net-label">PING</span><span id="net-ping">—</span></div>
+      <div class="net-row"><span class="net-label">PLAYERS ONLINE</span><span id="net-players">0</span></div>
+    </div>
+
+    <div id="lobby-main">
+      <!-- Left: Create / Join -->
+      <div id="lobby-left">
+        <div class="panel-title">PLAYER</div>
+        <input id="player-name" class="text-input" type="text" maxlength="16" placeholder="Enter callsign…" />
+
+        <div class="panel-title" style="margin-top:20px">CREATE MATCH</div>
+        <div class="form-row">
+          <label>DURATION</label>
+          <select id="game-duration" class="select-input">
+            <option value="5">5 minutes</option>
+            <option value="10">10 minutes</option>
+            <option value="15">15 minutes</option>
+            <option value="20">20 minutes</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="btn-create">CREATE ROOM</button>
+
+        <div class="panel-title" style="margin-top:20px">JOIN MATCH</div>
+        <input id="join-code" class="text-input" type="text" maxlength="6" placeholder="Room code…" style="text-transform:uppercase" />
+        <button class="btn btn-secondary" id="btn-join">JOIN ROOM</button>
+
+        <div id="lobby-msg" class="lobby-msg"></div>
+      </div>
+
+      <!-- Right: Room list -->
+      <div id="lobby-right">
+        <div class="panel-title">ACTIVE ROOMS <span id="btn-refresh" class="refresh-btn" title="Refresh">⟳</span></div>
+        <div id="room-list"><div class="no-rooms">No rooms found. Create one!</div></div>
+
+        <div class="panel-title" style="margin-top:20px">CONTROLS</div>
+        <div class="controls-grid">
+          <span>WASD / ←↑↓→</span><span>Move</span>
+          <span>Mouse / R-Stick</span><span>Look</span>
+          <span>Space / A-btn</span><span>Jump</span>
+          <span>C / B-btn</span><span>Crouch</span>
+          <span>Z / X-btn</span><span>Prone</span>
+          <span>LMB / R-Trigger</span><span>Shoot</span>
+          <span>R / RB</span><span>Reload</span>
+          <span>1 / 2 / 3</span><span>Switch Weapon</span>
+          <span>Tab</span><span>Scoreboard</span>
+          <span>ESC</span><span>Menu</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Waiting Room -->
+    <div id="waiting-room" class="hidden">
+      <div class="panel-title">ROOM <span id="room-code-display"></span></div>
+      <div id="waiting-players"></div>
+      <div id="waiting-share">Share this code with friends on the same network!</div>
+      <button class="btn btn-primary" id="btn-start">START GAME ▶</button>
+      <button class="btn btn-danger" id="btn-leave">LEAVE ROOM</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ GAME ═════ -->
+<div id="game-wrap" class="hidden">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <!-- Top bar -->
+    <div id="hud-top">
+      <div id="hud-net"><span id="hud-ping">0ms</span> <span id="hud-players-count">1P</span></div>
+      <div id="hud-timer">00:00</div>
+      <div id="hud-score-mini" id="hud-score-mini"></div>
+    </div>
+
+    <!-- Kill feed -->
+    <div id="kill-feed"></div>
+
+    <!-- Crosshair -->
+    <div id="crosshair">
+      <div class="ch ch-top"></div>
+      <div class="ch ch-bot"></div>
+      <div class="ch ch-left"></div>
+      <div class="ch ch-right"></div>
+      <div class="ch ch-dot"></div>
+    </div>
+
+    <!-- Hit marker -->
+    <div id="hit-marker" class="hidden"></div>
+
+    <!-- Damage vignette -->
+    <div id="damage-vignette" class="hidden"></div>
+
+    <!-- Death message -->
+    <div id="death-msg" class="hidden">YOU WERE ELIMINATED<br/><span id="respawn-count"></span></div>
+
+    <!-- Bottom bar -->
+    <div id="hud-bottom">
+      <div id="hud-health-wrap">
+        <div id="hud-health-bar-bg"><div id="hud-health-bar"></div></div>
+        <div id="hud-health-num">100</div>
+        <div id="hud-health-label">HP</div>
+      </div>
+      <div id="hud-weapon-wrap">
+        <div id="hud-weapon-icon"></div>
+        <div id="hud-weapon-name">AR</div>
+        <div id="hud-ammo"><span id="hud-ammo-cur">30</span>/<span id="hud-ammo-res">150</span></div>
+        <div id="hud-reload-bar-wrap" class="hidden"><div id="hud-reload-bar"></div></div>
+      </div>
+      <div id="hud-stance">
+        <div class="stance-btn" id="stance-stand" title="Stand">🧍</div>
+        <div class="stance-btn" id="stance-crouch" title="Crouch">🦶</div>
+        <div class="stance-btn" id="stance-prone" title="Prone">😴</div>
+      </div>
+    </div>
+
+    <!-- Scoreboard (Tab) -->
+    <div id="scoreboard" class="hidden">
+      <div class="sb-title">SCOREBOARD</div>
+      <div class="sb-header"><span>PLAYER</span><span>KILLS</span><span>DEATHS</span><span>K/D</span></div>
+      <div id="sb-rows"></div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pause-menu" class="hidden">
+      <div class="pm-title">PAUSED</div>
+      <button class="btn btn-primary" id="btn-resume">RESUME</button>
+      <button class="btn btn-danger" id="btn-quit">QUIT TO LOBBY</button>
+    </div>
+
+    <!-- Countdown -->
+    <div id="countdown-display" class="hidden"></div>
+  </div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touch-controls" class="hidden">
+    <div id="touch-left-zone">
+      <div id="joystick-left"><div id="joystick-left-knob"></div></div>
+    </div>
+    <div id="touch-right-zone">
+      <div id="joystick-right"><div id="joystick-right-knob"></div></div>
+    </div>
+    <div id="touch-buttons">
+      <button class="touch-btn" id="tb-jump">JUMP</button>
+      <button class="touch-btn" id="tb-crouch">CROUCH</button>
+      <button class="touch-btn" id="tb-prone">PRONE</button>
+      <button class="touch-btn" id="tb-reload">RELOAD</button>
+      <button class="touch-btn touch-shoot" id="tb-shoot">FIRE</button>
+      <button class="touch-btn" id="tb-weapon">WPN</button>
+    </div>
+  </div>
+</div>
+
+<!-- Results Screen -->
+<div id="results-screen" class="hidden">
+  <div id="results-content">
+    <div class="results-title">MATCH OVER</div>
+    <div id="results-winner"></div>
+    <div id="results-table"></div>
+    <button class="btn btn-primary" id="btn-back-lobby" style="margin-top:30px">BACK TO LOBBY</button>
+  </div>
+</div>
+
+<!-- Lock prompt -->
+<div id="lock-prompt" class="hidden">
+  <div>CLICK TO ENTER GAME</div>
+  <div style="font-size:10px;margin-top:10px;">ESC = Pause</div>
+</div>
+
+<!-- Scripts -->
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/inputHandler.js"></script>
+<script src="/js/networkManager.js"></script>
+<script src="/js/mapBuilder.js"></script>
+<script src="/js/weaponSystem.js"></script>
+<script src="/js/playerController.js"></script>
+<script src="/js/hud.js"></script>
+<script src="/js/game.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>
